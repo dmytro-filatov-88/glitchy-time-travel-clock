@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+  <title>Glitchy Time-Travel Clock — Raymarched Temporal Vortex &amp; Spacetime Chimes</title>
+  <meta name="description" content="A WebGL raymarched grandfather clock floating in a temporal vortex where pulling clock hands warps spacetime, bends neon clock gears, and triggers echoing futuristic time chimes.">
+
+  <!-- Custom SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23040814'/%3E%3Cstop offset='100%25' stop-color='%23110826'/%3E%3C/linearGradient%3E%3ClinearGradient id='ring' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='url(%23ring)' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23f59e0b' stroke-width='1.2' stroke-dasharray='3 3' opacity='0.75'/%3E%3Cline x1='32' y1='32' x2='32' y2='17' stroke='%2322d3ee' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='32' y1='32' x2='44' y2='36' stroke='%23f59e0b' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23ffffff'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gl-canvas"></canvas>
+
+    <!-- Subtle Temporal Vignette & Scanline Overlay -->
+    <div class="vortex-vignette" aria-hidden="true"></div>
+
+    <!-- Interactive Hand Target Ring (subtle reticle when hovering/dragging dial) -->
+    <div id="dial-reticle" class="dial-reticle" aria-hidden="true">
+      <div class="reticle-ring"></div>
+      <div id="reticle-label" class="reticle-label">DRAG HANDS</div>
+    </div>
+
+    <!-- Restore HUD Button (shown only when HUD is hidden) -->
+    <button id="btn-hud-restore" class="icon-btn hud-restore-hint" title="Show HUD [H]" aria-label="Show HUD">
+      <span>👁</span>
+    </button>
+
+    <!-- Top HUD -->
+    <header id="hud-top" class="hud-top">
+      <div class="brand">
+        <button id="chronos-egg" class="brand-glyph" title="Chronos Core (Click 5x for Omega Singularity)" aria-label="Chronos Core Easter Egg">
+          <span class="glyph-orbit"></span>
+          <span class="glyph-core"></span>
+        </button>
+        <div class="brand-info">
+          <h1 class="brand-title">CHRONOS <span class="accent-text">VORTEX</span></h1>
+          <p class="brand-sub">Raymarched Grandfather Clock &bull; Spacetime Continuum Toy</p>
+        </div>
+      </div>
+
+      <!-- Live Temporal Telemetry -->
+      <div class="telemetry-strip" aria-live="polite">
+        <div class="tele-item">
+          <span class="tele-label">TEMPORAL EPOCH</span>
+          <span id="tele-epoch" class="tele-val epoch-val">2026 AD &bull; 12:00</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">WARP FACTOR</span>
+          <span id="tele-warp" class="tele-val">1.00×</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">FLUX STATE</span>
+          <span id="tele-state" class="tele-val">STABLE</span>
+        </div>
+      </div>
+
+      <!-- Utility Controls -->
+      <div class="hud-utils">
+        <button id="btn-drone" class="icon-btn active" title="Toggle Temporal Vortex Drone [D]" aria-label="Toggle Vortex Drone">
+          <span>🌀</span>
+        </button>
+        <button id="btn-audio" class="icon-btn" title="Toggle Spacetime Audio [M]" aria-label="Toggle Sound">
+          <span id="audio-icon">🔇</span>
+        </button>
+        <button id="btn-hud" class="icon-btn" title="Hide / Show HUD [H]" aria-label="Toggle HUD">
+          <span>👁</span>
+        </button>
+        <button id="btn-fullscreen" class="icon-btn" title="Toggle Fullscreen [F]" aria-label="Toggle Fullscreen">
+          <span>⛶</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Initial Gesture Prompt -->
+    <div id="gesture-hint" class="gesture-hint">
+      <div class="hint-pill">
+        <span class="hint-icon">⏳</span>
+        <span>Grab &amp; pull the <strong>clock hands</strong> to warp spacetime &bull; Drag outer vortex to <strong>orbit</strong> &bull; Keys <strong>1–8</strong> for chimes</span>
+      </div>
+    </div>
+
+    <!-- Status Toast -->
+    <div id="chronos-toast" class="chronos-toast" role="status" aria-live="polite"></div>
+
+    <!-- Bottom Control Dock -->
+    <footer id="hud-bottom" class="hud-bottom">
+      <div class="dock-group" role="group" aria-label="Temporal Spectrum Theme">
+        <button class="dock-pill active" data-theme="0" title="Chronos Cyan &amp; Brass [Q]">
+          <span class="swatch s-cyan"></span><span>Chronos</span>
+        </button>
+        <button class="dock-pill" data-theme="1" title="Paradox Violet &amp; Magenta [W]">
+          <span class="swatch s-violet"></span><span>Paradox</span>
+        </button>
+        <button class="dock-pill" data-theme="2" title="Entropy Solar &amp; Crimson [E]">
+          <span class="swatch s-solar"></span><span>Entropy</span>
+        </button>
+        <button class="dock-pill" data-theme="3" title="Quantum Emerald &amp; Ice [R]">
+          <span class="swatch s-quantum"></span><span>Quantum</span>
+        </button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <button id="btn-reverse" class="dock-pill" title="Reverse Entropy Flow [Space]">
+          <span>↺</span><span>Reverse Time</span>
+        </button>
+        <button id="btn-leap" class="dock-pill accent-pill" title="Trigger Temporal Glitch Leap [G]">
+          <span>⚡</span><span>Time Glitch</span>
+        </button>
+        <button id="btn-now" class="dock-pill" title="Snap Back to Present Era [N]">
+          <span>⌖</span><span>Present</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+
+<script>window.__BORED_AI_SLUG__="glitchy-time-travel-clock";</script>
+<script src="report-widget.js"></script>
+</body>
+</html>
